@@ -1,0 +1,40 @@
+publiccodeYmlVersion: 0.5.0
+name: jeap-security-scan
+applicationSuite: jEAP
+softwareVersion: 1.0.0
+releaseDate: 2026-11-23
+url: "https://github.com/jeap-admin-ch/jeap-security-scan.git"
+landingURL: "https://github.com/jeap-admin-ch/jeap"
+platforms:
+  - web
+categories:
+  - it-security
+developmentStatus: stable
+softwareType: configurationFiles
+organisation:
+  uri: https://ld.admin.ch/office/V.1.7
+  name: Federal Office of Information Technology, Systems and Telecommunication
+description:
+  en:
+    localisedName: jeap-security-scan
+    shortDescription: Scheduled Snyk scan of the dependencies of all public jEAP open source repositories
+    longDescription: >
+      jeap-security-scan holds the GitHub Actions workflow that scans the dependencies of the public jEAP open
+      source repositories for known vulnerabilities with Snyk Open Source. It discovers the repositories of the
+      jeap-admin-ch organisation, scans each of them once a day, uploads the findings to GitHub code scanning and
+      writes an overview of all findings across the repositories. There is no application code in this repository.
+    features:
+      - Daily Snyk Open Source scan of every public repository of the jeap-admin-ch organisation
+      - Findings per repository in GitHub code scanning and an overview across all repositories
+      - Fails only on High or Critical vulnerabilities for which a fixed version exists
+legal:
+  license: Apache-2.0
+maintenance:
+  type: internal
+  contacts:
+    - name: Federal Office of Information Technology, Systems and Telecommunication FOITT
+      email: jeap-community@bit.admin.ch
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - en
