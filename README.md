@@ -1,3 +1,5 @@
+Notice: These scans are currently disabled as jEAP is no longer published to Maven Central
+
 # jeap-security-scan
 
 Security scanning automation for the jEAP open source repositories: one GitHub Actions workflow that scans the
