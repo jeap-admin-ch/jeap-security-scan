@@ -1,0 +1,25 @@
+# Central Snyk ignore file: jeap.snyk
+#
+# The snyk-org-scan workflow applies it to the scan of every repository, merged with the .snyk file
+# in the root directory of the scanned repository, if there is one. See "Ignoring a vulnerability"
+# in the README. This file is public: write its comments in English and without internal links.
+#
+# An entry ignores a Snyk vulnerability ID such as SNYK-JAVA-COMMONSCODEC-22391319, not a CVE.
+# The overview of a run lists the Snyk ID of every finding next to its CVE.
+#
+# For each entry, it is MANDATORY to add a comment above it with
+# 1) the date the entry was added,
+# 2) why the vulnerability is ignored, and when the entry can be removed,
+# 3) the Jira issue for the planned cleanup of the entry (its key only).
+#
+# Every entry MUST carry "expires", set to midnight UTC 30 days after the date the entry was added.
+# The ignore then ends by itself instead of living here unnoticed; if the vulnerability is still
+# unfixed by then, renew the entry deliberately with a new "Added" date and a new expiry 30 days
+# out. The expiry is EXCLUSIVE, which makes "added + 30 days" come out exactly right: an entry
+# added on 2026-12-04 gets "expires: 2027-01-03T00:00:00.000Z", is ignored through 2027-01-02 -
+# 30 days - and is reported again from 2027-01-03 on. The scans fail if an entry has no expiry.
+#
+# Format: https://docs.snyk.io/manage-risk/policies/the-.snyk-file
+version: v1.25.1
+ignore: {}
+patch: {}
