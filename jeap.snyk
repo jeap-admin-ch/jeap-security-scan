@@ -21,5 +21,22 @@
 #
 # Format: https://docs.snyk.io/manage-risk/policies/the-.snyk-file
 version: v1.25.1
-ignore: {}
+ignore:
+  # Added 2026-12-04
+  # commons-codec 1.22.x (CVE-2026-124077): NUL bytes in entry names can make distinct directory
+  # trees produce the same Git tree identifier or SWHID in GitIdentifiers. Fixed in 1.23.0.
+  # Not exploitable in jEAP, as no jEAP code uses GitIdentifiers.
+  # The fixed version cannot be used yet: with commons-codec 1.23.0, which made STRICT Base64
+  # decoding stricter, the Base64Support of Shibboleth rejects nearly all input, so the SAML 2
+  # support of Spring Security, built on OpenSAML, can no longer decode SAML messages, signatures
+  # and certificates (https://shibboleth.atlassian.net/browse/JSSH-84). Spring Boot therefore prohibits
+  # commons-codec 1.23.0 and manages 1.22.1
+  # (https://github.com/spring-projects/spring-boot/issues/52143).
+  # Ignore until Spring Boot manages commons-codec 1.23.0 or later.
+  # Cleanup with JEAP-7997
+  SNYK-JAVA-COMMONSCODEC-22391319:
+    - '*':
+        reason: Not exploitable in jEAP (GitIdentifiers is not used); the fix 1.23.0 breaks SAML decoding and is prohibited by Spring Boot
+        created: 2026-12-04T00:00:00.000Z
+        expires: 2027-01-03T00:00:00.000Z
 patch: {}
