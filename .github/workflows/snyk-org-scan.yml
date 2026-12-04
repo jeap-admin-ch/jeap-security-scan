@@ -502,12 +502,14 @@ jobs:
           pattern: snyk-result-*
           path: results
 
+      # Writes the overview to the run summary and, as overview.md and
+      # overview.json, to the overview/ directory for the "Upload overview" step.
       - name: Overview
         env:
           REPOS: ${{ needs.discover.outputs.repos }}
         run: |
           python3 - <<'EOF'
-          import glob, json, os
+          import datetime, glob, json, os
 
           repos = json.loads(os.environ["REPOS"])
           results = {}
@@ -517,10 +519,10 @@ jobs:
               results[r["repo"]] = r
 
           SEV = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-          out = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
+          lines = []
 
           def w(line=""):
-              out.write(line + "\n")
+              lines.append(line)
 
           def cell(text):
               return str(text).replace("|", "\\|").replace("\n", " ")
@@ -654,10 +656,63 @@ jobs:
                   w("</details>")
               else:
                   w(f"All {len(counted)} Maven repositories were served from the shared Maven cache.")
+
+          markdown = "\n".join(lines) + "\n"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write(markdown)
+
+          # The same overview as data. The vulnerabilities are grouped as in the
+          # tables above; "results" holds the result of every scanned repo as is.
+          def vuln_data(v):
+              data = {k: v[k] for k in ("id", "title", "severity", "package", "fixedIn", "cve")}
+              data["repos"] = [{"repo": repo, "versions": sorted(e["versions"]), "targets": sorted(e["targets"])}
+                               for repo, e in sorted(v["repos"].items())]
+              return data
+
+          run_id = os.environ["GITHUB_RUN_ID"]
+          overview = {
+              "schema_version": 1,
+              "run": {
+                  "id": run_id,
+                  "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                  "event": os.environ["GITHUB_EVENT_NAME"],
+                  "url": f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}",
+                  "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+              },
+              "repos": {
+                  "discovered": repos,
+                  "scanned": sorted(results),
+                  "failing": failed,
+                  "scan_errors": errors,
+                  "no_result": no_result,
+              },
+              "vulnerabilities": {
+                  "with_fix": [vuln_data(v) for v in fixable],
+                  "without_fix": [vuln_data(v) for v in unfixable],
+              },
+              "results": [results[repo] for repo in sorted(results)],
+          }
+          os.makedirs("overview", exist_ok=True)
+          with open("overview/overview.md", "w") as fh:
+              fh.write(markdown)
+          with open("overview/overview.json", "w") as fh:
+              json.dump(overview, fh, indent=2)
+              fh.write("\n")
           EOF
 
+      # The run summary has no API, so the overview is also kept as an artifact
+      # for tools that read the results of a run (gh run download <run-id> -n snyk-overview).
+      - name: Upload overview
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: snyk-overview
+          path: overview/
+          retention-days: 7
+          if-no-files-found: warn
+
       # The per-repo results are only needed to build the overview, don't leave
-      # them as artifacts on the run page.
+      # them as artifacts on the run page. The snyk-overview artifact stays.
       - name: Delete result artifacts
         if: always()
         env:
