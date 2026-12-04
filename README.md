@@ -38,14 +38,59 @@ The scan looks at High and Critical vulnerabilities only. The job of a repositor
   dependency.
 
 Findings without a fixed version do not fail the job. They stay visible in code scanning and in the overview.
+Findings ignored by the Snyk policy do not fail the job either, see [Ignoring a vulnerability](#ignoring-a-vulnerability).
 A repository in which Snyk finds no supported project passes.
 
 To check a fix, start the workflow by hand with the name of the repository in `repo`.
 
+## Ignoring a vulnerability
+
+A vulnerability that cannot be fixed yet, or that is not exploitable in jEAP, can be ignored in the Snyk policy:
+
+- [`jeap.snyk`](./jeap.snyk) in this repository applies to the scans of all repositories.
+- A `.snyk` file in the root directory of a scanned repository applies to the scan of that repository in addition.
+
+Both are [Snyk policy files](https://docs.snyk.io/manage-risk/policies/the-.snyk-file). The workflow merges them and
+passes the result to Snyk with `--policy-path`. Snyk then reads no other `.snyk` file of the repository, so one in a
+subdirectory has no effect.
+
+An entry names the Snyk ID of a vulnerability, such as `SNYK-JAVA-COMMONSCODEC-22391319`, not its CVE. The overview
+lists the Snyk ID of every finding next to its CVE.
+
+An ignored vulnerability does not fail the job and is not uploaded to code scanning. The overview lists it under
+**Vulnerabilities ignored by the Snyk policy**, with the date its ignore expires.
+
+### Entries in jeap.snyk
+
+Every entry in `jeap.snyk` has a comment block with the date it was added, why the vulnerability is ignored and when
+the entry can be removed. The file is public: write it in English and without internal links.
+
+Every entry also has an `expires` date, at midnight UTC 30 days after the date it was added, so that the ignore ends by
+itself instead of living in the file unnoticed. If the vulnerability is still unfixed by then, renew the entry
+deliberately, with a new `Added` date and a new expiry 30 days out. The expiry is exclusive:
+
+| Added      | `expires`                  | Ignored through |
+|------------|----------------------------|-----------------|
+| 2026-12-04 | `2027-01-03T00:00:00.000Z` | 2027-01-02      |
+
+The scans fail if an entry in `jeap.snyk` has no `expires`. Expiry ends the ignore but does not remove the entry;
+expired entries are removed from time to time.
+
+```yaml
+ignore:
+  # Added 2026-12-04
+  # <Why the vulnerability is ignored, and when the entry can be removed>
+  SNYK-JAVA-EXAMPLE-12345678:
+    - '*':
+        reason: <short reason>
+        created: 2026-12-04T00:00:00.000Z
+        expires: 2027-01-03T00:00:00.000Z
+```
+
 ## Where the results are
 
-- **Run summary:** the failing repositories, the vulnerabilities with and without a fix, the findings per repository
-  and manifest, and the Maven artifacts that were not served from the shared cache.
+- **Run summary:** the failing repositories, the vulnerabilities with and without a fix, the ignored ones, the
+  findings per repository and manifest, and the Maven artifacts that were not served from the shared cache.
 - **Artifact `snyk-overview`** of the run, kept for 7 days: the run summary as `overview.md`, and the same overview
   as data in `overview.json`, for tools that process the results. The run summary itself cannot be read through the
   GitHub API. Download it with `gh run download <run-id> -R jeap-admin-ch/jeap-security-scan -n snyk-overview`.
@@ -64,7 +109,8 @@ To check a fix, start the workflow by hand with the name of the repository in `r
 | `repos.no_result`             | The repositories whose job failed before the scan finished.                                                      |
 | `vulnerabilities.with_fix`    | The High/Critical vulnerabilities with a fixed version, each with `id`, `title`, `severity`, `package`, `fixedIn`, `cve` and per repository the affected `versions` and manifests (`targets`). |
 | `vulnerabilities.without_fix` | The same for the vulnerabilities without a fixed version.                                                        |
-| `results`                     | The result of every scanned repository: `repo`, Snyk's `exit_code`, the number of `fixable` findings, its `findings` and the Maven download counts (`m2_files`, `m2_mb`). |
+| `vulnerabilities.ignored`     | The same for the High/Critical vulnerabilities the Snyk policy ignored, with the dates their ignore rules expire (`expires`, `null` for a rule without one). |
+| `results`                     | The result of every scanned repository: `repo`, Snyk's `exit_code`, the number of `fixable` findings, its `findings`, the `ignored` findings and the Maven download counts (`m2_files`, `m2_mb`). |
 
 ## Configuration
 
@@ -75,6 +121,7 @@ To check a fix, start the workflow by hand with the name of the repository in `r
 | `EXCLUDED_REPOS`   | job `discover`    | Repositories that are never scanned.                              |
 | `WARM_UP_REPOS`    | job `warm-up`     | Repositories built to fill the shared Maven cache.                |
 | `SNYK_EXCLUDE`     | job `snyk`        | Directory and file names the scan skips, such as build output.    |
+| `jeap.snyk`        | this repository   | Vulnerabilities ignored in the scans of all repositories.         |
 
 If the shared Maven cache causes problems, delete all caches of this repository. The next run builds a new one.
 
