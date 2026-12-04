@@ -9,8 +9,7 @@
 #
 # For each entry, it is MANDATORY to add a comment above it with
 # 1) the date the entry was added,
-# 2) why the vulnerability is ignored, and when the entry can be removed,
-# 3) the Jira issue for the planned cleanup of the entry (its key only).
+# 2) why the vulnerability is ignored, and when the entry can be removed.
 #
 # Every entry MUST carry "expires", set to midnight UTC 30 days after the date the entry was added.
 # The ignore then ends by itself instead of living here unnoticed; if the vulnerability is still
@@ -18,6 +17,7 @@
 # out. The expiry is EXCLUSIVE, which makes "added + 30 days" come out exactly right: an entry
 # added on 2026-12-04 gets "expires: 2027-01-03T00:00:00.000Z", is ignored through 2027-01-02 -
 # 30 days - and is reported again from 2027-01-03 on. The scans fail if an entry has no expiry.
+# Expired entries are removed from time to time.
 #
 # Format: https://docs.snyk.io/manage-risk/policies/the-.snyk-file
 version: v1.25.1
@@ -33,7 +33,6 @@ ignore:
   # commons-codec 1.23.0 and manages 1.22.1
   # (https://github.com/spring-projects/spring-boot/issues/52143).
   # Ignore until Spring Boot manages commons-codec 1.23.0 or later.
-  # Cleanup with JEAP-7997
   SNYK-JAVA-COMMONSCODEC-22391319:
     - '*':
         reason: Not exploitable in jEAP (GitIdentifiers is not used); the fix 1.23.0 breaks SAML decoding and is prohibited by Spring Boot

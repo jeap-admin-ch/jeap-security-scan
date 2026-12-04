@@ -63,8 +63,7 @@ An ignored vulnerability does not fail the job and is not uploaded to code scann
 ### Entries in jeap.snyk
 
 Every entry in `jeap.snyk` has a comment block with the date it was added, why the vulnerability is ignored and when
-the entry can be removed, and the Jira key of its cleanup. The file is public: write it in English and without
-internal links.
+the entry can be removed. The file is public: write it in English and without internal links.
 
 Every entry also has an `expires` date, at midnight UTC 30 days after the date it was added, so that the ignore ends by
 itself instead of living in the file unnoticed. If the vulnerability is still unfixed by then, renew the entry
@@ -74,14 +73,13 @@ deliberately, with a new `Added` date and a new expiry 30 days out. The expiry i
 |------------|----------------------------|-----------------|
 | 2026-12-04 | `2027-01-03T00:00:00.000Z` | 2027-01-02      |
 
-The scans fail if an entry in `jeap.snyk` has no `expires`. Expiry ends the ignore but does not remove the entry:
-remove expired entries under the Jira issue named in their comment block.
+The scans fail if an entry in `jeap.snyk` has no `expires`. Expiry ends the ignore but does not remove the entry;
+expired entries are removed from time to time.
 
 ```yaml
 ignore:
   # Added 2026-12-04
   # <Why the vulnerability is ignored, and when the entry can be removed>
-  # Cleanup with JEAP-99999
   SNYK-JAVA-EXAMPLE-12345678:
     - '*':
         reason: <short reason>
