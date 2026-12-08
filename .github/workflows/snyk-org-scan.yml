@@ -10,9 +10,9 @@ on:
         description: 'Single repo name (empty = all)'
         required: false
       monitor:
-        description: 'Also run snyk monitor'
+        description: 'Register public projects with snyk monitor before testing'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -289,15 +289,6 @@ jobs:
           path: ~/.m2/wrapper/dists
           key: ${{ steps.mvnw-cache.outputs.cache-primary-key }}
 
-      # Upload SARIF resolves the commit via `git rev-parse HEAD` at the
-      # checkout path, not GITHUB_SHA. Left in place, that would point at
-      # matrix.repo's commit, which doesn't exist in this (jeap-security-scan)
-      # repo and the API upload fails with "commit not found". Dropping the
-      # checked-out .git makes the action fall back to this workflow's own
-      # GITHUB_SHA/GITHUB_REF, which is what the upload actually targets.
-      - name: Detach checked-out repo from its own git history
-        run: rm -rf target-repo/.git
-
       # The Snyk policy lists the vulnerabilities the scan ignores, see "Ignoring
       # a vulnerability" in the README: the central jeap.snyk of this repo,
       # merged with the .snyk in the root directory of the scanned repo if it
@@ -329,6 +320,32 @@ jobs:
           cat "$policy"
           echo "::endgroup::"
           echo "path=$policy" >> "$GITHUB_OUTPUT"
+
+      # Register the public remote before testing, including on scheduled scans.
+      # Snyk uses the monitored project settings to classify public repositories.
+      # Keep scanning if registration fails, but make the failure visible below.
+      - name: Snyk monitor
+        id: snyk-monitor
+        if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || inputs.monitor
+        continue-on-error: true
+        working-directory: target-repo
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          SNYK_EXCLUDE: ${{ matrix.repo == 'jeap-agent-marketplace' && 'fixtures,target' || 'target' }}
+          SNYK_POLICY: ${{ steps.snyk-policy.outputs.path }}
+        run: |
+          snyk monitor \
+            --all-projects \
+            --detection-depth=6 \
+            ${SNYK_EXCLUDE:+--exclude="$SNYK_EXCLUDE"} \
+            --policy-path="$SNYK_POLICY" \
+            --remote-repo-url=https://github.com/jeap-admin-ch/${{ matrix.repo }} \
+            --project-name=${{ matrix.repo }}
+
+      - name: Warn if Snyk project registration failed
+        if: ${{ steps.snyk-monitor.outcome == 'failure' }}
+        run: |
+          echo "::warning::snyk monitor failed. Check the project Git remote URL in Snyk; public repositories may count against private test limits until registration is corrected."
 
       - name: Snyk Open Source test
         id: snyk-test
@@ -440,6 +457,16 @@ jobs:
                   json.dump(data, f)
           EOF
 
+      # Keep the git metadata for both Snyk commands; detach only for upload.
+      # Upload SARIF resolves the commit via `git rev-parse HEAD` at the
+      # checkout path, not GITHUB_SHA. Left in place, that would point at
+      # matrix.repo's commit, which doesn't exist in this (jeap-security-scan)
+      # repo and the API upload fails with "commit not found". Dropping the
+      # checked-out .git makes the action fall back to this workflow's own
+      # GITHUB_SHA/GITHUB_REF, which is what the upload actually targets.
+      - name: Detach checked-out repo from its own git history
+        run: rm -rf target-repo/.git
+
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@v4
         with:
@@ -536,24 +563,6 @@ jobs:
         run: |
           echo "::error::snyk test exited with code ${{ steps.snyk-test.outputs.exit_code || 'unknown' }} (1 = vulnerabilities found, 2 = scan error), findings with a fixed version: ${{ steps.snyk-test.outputs.fixable || 'unknown' }}"
           exit 1
-
-      # Only snapshot when the code actually moved, not on every daily sweep.
-      - name: Snyk monitor
-        if: github.event_name == 'repository_dispatch' || inputs.monitor
-        continue-on-error: true
-        working-directory: target-repo
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-          SNYK_EXCLUDE: ${{ matrix.repo == 'jeap-agent-marketplace' && 'fixtures,target' || 'target' }}
-          SNYK_POLICY: ${{ steps.snyk-policy.outputs.path }}
-        run: |
-          snyk monitor \
-            --all-projects \
-            --detection-depth=6 \
-            ${SNYK_EXCLUDE:+--exclude="$SNYK_EXCLUDE"} \
-            --policy-path="$SNYK_POLICY" \
-            --remote-repo-url=https://github.com/jeap-admin-ch/${{ matrix.repo }} \
-            --project-name=${{ matrix.repo }}
 
   overview:
     needs: [discover, snyk]
