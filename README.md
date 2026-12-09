@@ -41,14 +41,18 @@ Snyk decides whether a project is public on its server. Passing `--remote-repo-u
 do not by themselves prove that Snyk has classified it correctly. If a public repository uses the private test
 allowance, follow the [Snyk CLI troubleshooting instructions](https://docs.snyk.io/developer-tools/snyk-cli/getting-started-with-the-snyk-cli#running-out-of-tests):
 
-1. Run this workflow for one repository with `monitor` enabled.
+1. Start a new workflow run for one repository with `monitor` enabled, selecting the branch to test.
+   Verify that `Snyk monitor` creates snapshots without errors; a green workflow can hide a tolerated monitor
+   failure. Re-running an old run uses its original commit, not the latest branch changes.
 2. In the Snyk organisation associated with `SNYK_TOKEN`, open **Settings > Git remote URL** for each
    resulting project (a repository can have several manifests). Set it to
    `https://github.com/jeap-admin-ch/<repository>` if it is missing or incorrect.
-3. Run the same repository again and check that the test log shows `Open source: yes` and no private-test-limit
-   warning. Then run all repositories with `monitor` enabled and check their project settings too.
-4. If the URL is correct but Snyk still reports `Open source: no`, contact Snyk support with the project URLs
-   and scan logs. A successful workflow alone does not establish that the quota problem is resolved.
+3. Run the same repository again and verify in Snyk that it does not consume the private-test allowance,
+   accounting for other scans in the organisation. Check the logs for private-test-limit warnings as well.
+   Some CLI versions do not display `Open source: yes/no`, so its absence does not establish classification.
+   Then run all repositories with `monitor` enabled and check their project settings too.
+4. If the URL is correct but scans still consume the private-test allowance, contact Snyk support with the
+   project URLs and scan logs. A successful workflow alone does not establish that the quota problem is resolved.
 
 The daily schedule is retained. Reducing scan frequency does not fix public/private classification. The scan
 also retains its existing exclusions: excluding every directory named `resources` could hide shipped manifests.

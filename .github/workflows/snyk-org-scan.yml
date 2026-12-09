@@ -324,6 +324,7 @@ jobs:
       # Register the public remote before testing, including on scheduled scans.
       # Snyk uses the monitored project settings to classify public repositories.
       # Keep scanning if registration fails, but make the failure visible below.
+      # --project-name cannot be combined with --all-projects; use manifest names.
       - name: Snyk monitor
         id: snyk-monitor
         if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || inputs.monitor
@@ -339,8 +340,7 @@ jobs:
             --detection-depth=6 \
             ${SNYK_EXCLUDE:+--exclude="$SNYK_EXCLUDE"} \
             --policy-path="$SNYK_POLICY" \
-            --remote-repo-url=https://github.com/jeap-admin-ch/${{ matrix.repo }} \
-            --project-name=${{ matrix.repo }}
+            --remote-repo-url=https://github.com/jeap-admin-ch/${{ matrix.repo }}
 
       - name: Warn if Snyk project registration failed
         if: ${{ steps.snyk-monitor.outcome == 'failure' }}
