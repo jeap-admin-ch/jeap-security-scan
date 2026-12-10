@@ -1,8 +1,8 @@
 publiccodeYmlVersion: 0.5.0
 name: jeap-security-scan
 applicationSuite: jEAP
-softwareVersion: 1.0.0
-releaseDate: 2026-11-23
+softwareVersion: 1.1.0
+releaseDate: 2026-12-10
 url: "https://github.com/jeap-admin-ch/jeap-security-scan.git"
 landingURL: "https://github.com/jeap-admin-ch/jeap"
 platforms:
