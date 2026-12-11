@@ -27,7 +27,35 @@ The comments in the workflow file explain why each step is there.
 | Input     | Default | Effect                                                                         |
 |-----------|---------|--------------------------------------------------------------------------------|
 | `repo`    | empty   | Scans only the repository with this name instead of all of them.               |
-| `monitor` | `false` | Also runs `snyk monitor`, which stores a snapshot of the dependencies in Snyk. |
+| `monitor` | `true`  | Runs `snyk monitor` before testing to register the public repository URL in Snyk. |
+
+## Public repositories and Snyk test limits
+
+Scheduled scans run `snyk monitor` before `snyk test`. Manual scans do so by default; turn off `monitor`
+only when deliberately testing without refreshing the Snyk projects. Both commands receive the same public
+repository URL and retain the checkout's Git metadata. The workflow removes that metadata only before the
+SARIF upload, so code scanning still associates the results with this repository's workflow commit.
+A failed `monitor` step emits a warning and leaves the vulnerability scan running.
+
+Snyk decides whether a project is public on its server. Passing `--remote-repo-url` and running `monitor`
+do not by themselves prove that Snyk has classified it correctly. If a public repository uses the private test
+allowance, follow the [Snyk CLI troubleshooting instructions](https://docs.snyk.io/developer-tools/snyk-cli/getting-started-with-the-snyk-cli#running-out-of-tests):
+
+1. Start a new workflow run for one repository with `monitor` enabled, selecting the branch to test.
+   Verify that `Snyk monitor` creates snapshots without errors; a green workflow can hide a tolerated monitor
+   failure. Re-running an old run uses its original commit, not the latest branch changes.
+2. In the Snyk organisation associated with `SNYK_TOKEN`, open **Settings > Git remote URL** for each
+   resulting project (a repository can have several manifests). Set it to
+   `https://github.com/jeap-admin-ch/<repository>` if it is missing or incorrect.
+3. Run the same repository again and verify in Snyk that it does not consume the private-test allowance,
+   accounting for other scans in the organisation. Check the logs for private-test-limit warnings as well.
+   Some CLI versions do not display `Open source: yes/no`, so its absence does not establish classification.
+   Then run all repositories with `monitor` enabled and check their project settings too.
+4. If the URL is correct but scans still consume the private-test allowance, contact Snyk support with the
+   project URLs and scan logs. A successful workflow alone does not establish that the quota problem is resolved.
+
+The daily schedule is retained. Reducing scan frequency does not fix public/private classification. The scan
+also retains its existing exclusions: excluding every directory named `resources` could hide shipped manifests.
 
 ## When a scan fails
 
